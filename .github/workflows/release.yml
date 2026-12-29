@@ -1,0 +1,71 @@
+name: Release
+
+# Gitea is the source of truth and mirrors to GitHub. The formula is therefore
+# bumped on Gitea; a commit made on GitHub would be overwritten by the mirror.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches version.txt
+        run: test "$GITHUB_REF_NAME" = "v$(cat version.txt)"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: go test ./...
+
+  formula:
+    if: github.server_url != 'https://github.com'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0 # includes tags
+      - name: Point the Homebrew formula at the new tag
+        run: |
+          REVISION=$(git rev-parse "$TAG^{commit}") ./.github/bump-formula.sh
+          git config user.name "release-bot"
+          git config user.email "release-bot@noreply.localhost"
+          git commit -m "Bump formula to $TAG" Formula/tanken.rb
+          git push origin main
+
+  github-release:
+    if: github.server_url == 'https://github.com'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  flakehub:
+    if: github.server_url == 'https://github.com'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/flakehub-push@v7
+        with:
+          name: alexanderwallau/tanken
+          visibility: public
+          tag: ${{ github.ref_name }}

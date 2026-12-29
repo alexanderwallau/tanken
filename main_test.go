@@ -1,0 +1,88 @@
+package main
+
+import (
+	"io"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Trimmed from a real result page.
+const page = `
+<a href="/tankstelle_details/1024" onmouseover="x()">
+  <div class="no-price-text price text-color-ct-blue">-.--</div>
+  <span class="price-changed">öffnet<br></span>
+  <span class="fuel-station-location-name">ED</span>
+</a>
+<a href="/tankstelle_details/1503" onmouseover="x()">
+  <div class="price-text price text-color-ct-blue">
+      1.98<sup>9</sup>
+  </div>
+  <span class="fuel-station-location-name">A&amp;B&#27;[31m</span>
+</a>
+<a href="/tankstelle_details/478" onmouseover="x()">
+  <div class="price-text price text-color-ct-blue">
+      1.97<sup>9</sup>
+  </div>
+  <span class="price-changed">geändert<br></span>
+  <span class="price-changed">Heute<br></span>
+  <span class="price-changed">vor 3 Std.
+  </span>
+  <span class="fuel-station-location-name">SVG-Nordrhein eG</span>
+  <div class="fuel-station-location-distance d-flex justify-content-end">
+     <span>1.9 km</span>
+  </div>
+  <div class="fuel-station-location-street">Potsdamer Platz 7</div>
+  <div class="fuel-station-location-city"> 53119 Bonn</div>
+</a>`
+
+func TestParseStations(t *testing.T) {
+	got, err := parseStations(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("want 2 open stations, got %+v", got)
+	}
+	s := got[0]
+	if s.ID != "478" || s.Price != 1.979 || s.Name != "SVG-Nordrhein eG" || s.Street != "Potsdamer Platz 7" ||
+		s.City != "53119 Bonn" || s.Distance != "1.9 km" || s.Changed != "Heute vor 3 Std." {
+		t.Errorf("wrong station: %+v", s)
+	}
+	if got[1].Name != "A&B[31m" {
+		t.Errorf("name not cleaned: %q", got[1].Name)
+	}
+	for _, bad := range []string{"", `<a href="/tankstelle_details/1">new layout</a>`} {
+		if _, err := parseStations(bad); err == nil {
+			t.Errorf("no error for %q", bad)
+		}
+	}
+}
+
+func TestGraph(t *testing.T) {
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	to := from.Add(colWidth * time.Hour)
+	h := []point{{from, 1}, {from.Add(colWidth / 2 * time.Hour).Add(time.Minute), 2}}
+	g := graph(h, from, to, 1, 2)
+	half := colWidth / 2
+	if want := strings.Repeat(" ", half) + strings.Repeat("█", half); g[0] != want {
+		t.Errorf("top line %q, want %q", g[0], want)
+	}
+	if want := strings.Repeat("▁", half) + strings.Repeat("█", half); g[graphHeight-1] != want {
+		t.Errorf("bottom line %q, want %q", g[graphHeight-1], want)
+	}
+}
+
+func TestSetup(t *testing.T) {
+	in := "\n53111 Bonn\nwater\n1\n3\n10\n" // empty location, bad fuel, bad radius get asked again
+	got, err := setup(strings.NewReader(in), io.Discard, config{Fuel: "e10", Radius: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (config{"53111 Bonn", "diesel", 10}); got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if _, err := setup(strings.NewReader("53111\n"), io.Discard, config{}); err == nil {
+		t.Error("no error on early EOF")
+	}
+}
