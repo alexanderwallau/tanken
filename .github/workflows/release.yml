@@ -31,6 +31,9 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
+      # The Gitea runner image has no git. Without it, checkout only downloads
+      # the files, and there is no repository to commit to.
+      - run: command -v git || { apt-get update && apt-get install -y --no-install-recommends git ca-certificates; }
       - uses: actions/checkout@v7
         with:
           ref: main
