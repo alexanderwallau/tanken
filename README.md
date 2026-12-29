@@ -7,20 +7,25 @@ The data comes from [clever-tanken.de](https://www.clever-tanken.de).
 $ tanken
 Diesel around 53111 (5 km)
 
-1. bft                  2. Mundorf Tank         3. SVG-Nordrhein eG
-1.979 €                 1.979 €                 1.979 €
-Kölnstr. 10-16          Hertzstr. 4             Potsdamer Platz 7
-53111 Bonn              53844 Troisdorf         53119 Bonn
-0.3 km                  4.6 km                  1.5 km
-Heute vor 6 Std.        Heute vor 5 Std.        Heute vor 3 Std.
-                                    █                       ▆
-            ▇                       █▇▅                     █
-            █                       ███                     █▂
-            █▇▇                     ███                     ██▇▇
-▄▄▄▄▄▄▄▄▄▄▁▁███▄▃▃▃▃▃▃  ▄▄▄▄▄▄▄▄▄▄▁▁███▇▃▃▃▃▃▃  ▄▄▄▄▄▄▄▄▄▄▄▁████▆▆▃▃▃▃
-low 1.969 high 2.209    low 1.969 high 2.219    low 1.969 high 2.209
+1. bft                     2. Mundorf Tank            3. SVG-Nordrhein eG
+1.979 €                    1.979 €                    1.979 €
+Kölnstr. 10-16             Hertzstr. 4                Potsdamer Platz 7
+53111 Bonn                 53844 Troisdorf            53119 Bonn
+0.3 km                     4.6 km                     1.5 km
+Heute vor 7 Std.           Heute vor 6 Std.           Heute vor 4 Std.
+2.219┤                     2.219┤                     2.219┤
+     │                          │          ▇▇              │          █
+2.094┤                     2.094┤          ██         2.094┤          █
+     │          ▇▇              │          ██              │          █▇▇
+1.969┤▄▄▄▄▄▄▄▄▁▁██▄▃▃▃▃▃▃  1.969┤▄▄▄▄▄▄▄▄▁▁██▇▃▃▃▃▃▃  1.969┤▄▄▄▄▄▄▄▄▄▁███▆▆▃▃▃▃
+     └┬────────┬────────┬       └┬────────┬────────┬       └┬────────┬────────┬
+      22:59  10:59  22:59        22:59  10:59  22:59        22:59  10:59  22:59
+low 1.969 high 2.209       low 1.969 high 2.219       low 1.969 high 2.209
+
 ...
 ```
+
+In a terminal the graphs are colored from green (cheap) to red (expensive). Set `NO_COLOR=1` to turn that off.
 
 ## Usage
 
